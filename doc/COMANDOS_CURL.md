@@ -174,6 +174,73 @@ curl -X DELETE http://localhost:8080/api/tipos-iva/5 \
 
 ---
 
+## 👤 Perfil y datos de facturación (USUARIO)
+
+Usa `TOKEN_USER`: ambos recursos pertenecen al usuario autenticado y no
+necesitan `usuarioId` en la URL. Un token de administrador no da acceso.
+Las peticiones PUT modifican datos.
+
+### Consultar el perfil propio
+```bash
+curl -i http://localhost:8080/api/perfil \
+  -H "Authorization: Bearer $TOKEN_USER"
+```
+
+Devuelve 200 con el perfil, sin contraseña.
+
+### Actualizar el perfil
+```bash
+curl -i -X PUT http://localhost:8080/api/perfil \
+  -H "Authorization: Bearer $TOKEN_USER" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "nombre": "Usuario actualizado",
+    "email": "user@example.com"
+  }'
+```
+
+Para cambiar la contraseña, añade `password` y `repetirPassword` con el mismo
+valor de al menos 6 caracteres. Si se omiten, se conserva la contraseña actual.
+El nombre y el email son obligatorios; el email no puede estar en uso por otro
+usuario. La respuesta es 200 con el perfil actualizado o 400 si los datos no
+son válidos.
+
+### Consultar los datos de facturación propios
+```bash
+curl -i http://localhost:8080/api/datos-facturacion \
+  -H "Authorization: Bearer $TOKEN_USER"
+```
+
+Devuelve 200 con los datos o 404 si todavía no se han creado.
+
+### Crear o sustituir los datos de facturación
+```bash
+curl -i -X PUT http://localhost:8080/api/datos-facturacion \
+  -H "Authorization: Bearer $TOKEN_USER" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "nombreComercial": "Comercio Ejemplo",
+    "nif": "12345678Z",
+    "domicilio": "Calle 1",
+    "localidad": "Vigo",
+    "codigoPostal": "36201",
+    "provincia": "Pontevedra",
+    "telefono": "123456789",
+    "emailContacto": "contacto@example.com",
+    "cuentaBancaria": "ES123",
+    "tipo": "AUTONOMO",
+    "tipoIVADefectoId": 1,
+    "formaPagoDefectoId": 1
+  }'
+```
+
+Devuelve 200 tanto al crear como al actualizar. **PUT sustituye el registro:
+los campos omitidos se borran.** Los IDs son ejemplos: usa un tipo de IVA
+existente y una forma de pago propia. Los datos o referencias inválidos
+devuelven 400. Consulta los campos y límites en [API REST](API_REST_SPA.md#datosfacturaciondto).
+
+---
+
 ## 💳 Formas de Pago (USUARIO)
 
 Las formas de pago pertenecen a un usuario. Los ejemplos usan el usuario demo

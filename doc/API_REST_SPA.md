@@ -4,7 +4,7 @@ Referencia técnica agnóstica para consumo de API REST (independiente del clien
 
 ---
 
-## 🌍 Información de Conexión
+## Información de Conexión
 
 | Parámetro | Valor |
 |-----------|-------|
@@ -16,7 +16,7 @@ Referencia técnica agnóstica para consumo de API REST (independiente del clien
 
 ---
 
-## 🔑 Autenticación
+## Autenticación
 
 ### POST /api/auth/login
 
@@ -60,7 +60,7 @@ Referencia técnica agnóstica para consumo de API REST (independiente del clien
 
 ---
 
-## 📊 Endpoints por Rol
+## Endpoints por Rol
 
 ### ADMINISTRADOR
 
@@ -81,6 +81,10 @@ Referencia técnica agnóstica para consumo de API REST (independiente del clien
 
 | Método | Endpoint | Descripción |
 |--------|----------|------------|
+| GET | `/api/perfil` | Consultar perfil propio |
+| PUT | `/api/perfil` | Actualizar perfil propio |
+| GET | `/api/datos-facturacion` | Consultar datos de facturación propios |
+| PUT | `/api/datos-facturacion` | Crear o sustituir datos de facturación propios |
 | GET | `/api/clientes?usuarioId={id}` | Listar clientes |
 | GET | `/api/clientes/{id}` | Obtener cliente |
 | POST | `/api/clientes` | Crear cliente |
@@ -102,7 +106,7 @@ Referencia técnica agnóstica para consumo de API REST (independiente del clien
 
 ---
 
-## 🔄 Flujos Principales
+## Flujos Principales
 
 ### 1. Autenticación
 
@@ -140,7 +144,7 @@ Referencia técnica agnóstica para consumo de API REST (independiente del clien
 
 ---
 
-## 📦 Estructuras de Datos (DTOs)
+## Estructuras de Datos (DTOs)
 
 ### LoginDTO
 
@@ -148,6 +152,80 @@ Referencia técnica agnóstica para consumo de API REST (independiente del clien
 |-------|------|-----------|
 | `login` | String | Sí |
 | `password` | String | Sí |
+
+### Perfil
+
+`GET /api/perfil` devuelve el usuario autenticado, incluidos `login`, `nombre`,
+`email`, `fechaCreacion` y `fechaUltimoAcceso`, sin contraseña. Ambas operaciones
+requieren un token con rol `USUARIO` y obtienen la identidad del token, sin
+necesidad de enviar un ID. Un administrador no tiene acceso a estos endpoints.
+
+`PUT /api/perfil` devuelve el perfil actualizado con código 200:
+
+```json
+{
+  "nombre": "Nombre actualizado",
+  "email": "usuario@example.com",
+  "password": "nueva-clave",
+  "repetirPassword": "nueva-clave"
+}
+```
+
+`nombre` y `email` son obligatorios y tienen un máximo de 100 caracteres;
+el email debe ser válido y no estar asignado a otro usuario. Para conservar la
+contraseña, omite ambos campos de contraseña. Para cambiarla, proporciona ambos
+con el mismo valor, no vacío y de al menos 6 caracteres. Los datos inválidos
+devuelven 400. El login, el rol, el estado y las fechas no se pueden modificar
+desde este endpoint.
+
+### DatosFacturacionDTO
+
+Ambas operaciones requieren un token con rol `USUARIO` y usan la identidad
+del token, sin ID en la ruta ni parámetros de consulta. Un administrador no
+tiene acceso. `GET /api/datos-facturacion` devuelve 200 con el registro propio
+o 404 si todavía no existe.
+`PUT /api/datos-facturacion` crea o sustituye el registro propio; los campos
+omitidos se borran, y devuelve el registro guardado con código 200 incluso al
+crearlo. Ejemplo de cuerpo:
+
+```json
+{
+  "nombreComercial": "Comercio Ejemplo",
+  "nif": "12345678Z",
+  "domicilio": "Calle 1",
+  "localidad": "Vigo",
+  "codigoPostal": "36201",
+  "provincia": "Pontevedra",
+  "telefono": "123456789",
+  "emailContacto": "contacto@example.com",
+  "cuentaBancaria": "ES123",
+  "tipo": "AUTONOMO",
+  "tipoIVADefectoId": 1,
+  "formaPagoDefectoId": 1
+}
+```
+
+Los IDs de IVA y forma de pago son ejemplos y deben existir; la forma de pago
+debe pertenecer al usuario autenticado. Los campos son opcionales y respetan
+los límites del DTO:
+
+| Campos | Límite |
+|--------|--------|
+| `nombreComercial`, `domicilio` | 200 caracteres |
+| `nif`, `telefono` | 20 caracteres |
+| `localidad`, `provincia`, `emailContacto` | 100 caracteres |
+| `codigoPostal` | 10 caracteres |
+| `cuentaBancaria` | 50 caracteres |
+| `tipo` | Valor de `TipoEntidad` |
+| `tipoIVADefectoId` | ID de un tipo de IVA existente |
+| `formaPagoDefectoId` | ID de una forma de pago propia |
+
+`emailContacto`, si se indica, debe tener formato válido. `id` y `usuarioId`
+se devuelven en la respuesta; si se envían, deben identificar el registro y
+usuario propios. Para los desplegables se pueden consultar
+`GET /api/tipos-iva/activos` y `GET /api/formas-pago?usuarioId={id}`.
+Los datos inválidos, los IDs incompatibles y las referencias inexistentes o
+ajenas devuelven 400.
 
 ### ClienteDTO
 
@@ -230,7 +308,7 @@ Referencia técnica agnóstica para consumo de API REST (independiente del clien
 
 ---
 
-## 🛡️ Códigos HTTP
+## Códigos HTTP
 
 | Código | Significado | Acción |
 |--------|-----------|--------|
@@ -245,7 +323,7 @@ Referencia técnica agnóstica para consumo de API REST (independiente del clien
 
 ---
 
-## ✅ Validaciones
+## Validaciones
 
 | Campo | Validación |
 |-------|-----------|
@@ -260,7 +338,7 @@ Referencia técnica agnóstica para consumo de API REST (independiente del clien
 
 ---
 
-## 🔌 Patrón de Interacción
+## Patrón de Interacción
 
 ### Estructura de Solicitud
 
@@ -288,7 +366,7 @@ Body (si aplica):
 
 ---
 
-## 🎯 Estados y Enumeraciones
+## Estados y Enumeraciones
 
 ### EstadoFactura
 
@@ -314,14 +392,14 @@ Valores válidos: `PARTICULAR`, `AUTONOMO`, `SOCIEDAD_LIMITADA`, `SOCIEDAD_ANONI
 
 ---
 
-## 💡 Referencia Rápida
+## Referencia Rápida
 
-| Símbolo | Significado | Ejemplo |
-|---------|-----------|---------|
-| 🟢 | Público, sin token | POST /api/auth/login |
-| 🟡 | Requiere token | GET /api/usuarios (admin) |
-| 🔒 | Token + verificación recurso | GET /api/clientes/{id} (usuario) |
-| 🔴 | Token + rol admin | GET /api/tipos-iva |
+| Acceso | Ejemplo |
+|--------|---------|
+| Público, sin token | POST /api/auth/login |
+| Requiere token | GET /api/usuarios (admin) |
+| Token + verificación recurso | GET /api/clientes/{id} (usuario) |
+| Token + rol admin | GET /api/tipos-iva |
 
 **Regla de oro**: Error 403 = usuario sin permisos o no propietario del recurso
 

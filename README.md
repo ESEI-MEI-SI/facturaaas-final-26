@@ -59,12 +59,22 @@ Se utiliza `@Autowired` directamente en campos de controladores y servicios para
 | --- | --- |
 | `/api/auth/login` | Obtener un token JWT. |
 | `/api/usuarios` | Listar, consultar por ID, crear, actualizar y eliminar. |
+| `/api/perfil` | Consultar (`GET`) y actualizar (`PUT`) el perfil propio. |
+| `/api/datos-facturacion` | Consultar (`GET`) y crear o sustituir (`PUT`) los datos de facturación propios. |
 | `/api/clientes` | Listar o buscar por usuario, consultar por ID, crear y actualizar. |
 | `/api/formas-pago` | Listar por usuario, filtrar activas, consultar por ID, crear, actualizar y eliminar. |
 | `/api/tipos-iva` | Listar, listar activos, consultar por ID, crear, actualizar y eliminar. |
 | `/api/facturas` | Listar por usuario y opcionalmente cliente, consultar por ID, crear, actualizar y generar pagos. |
 | `/api/pagos` | Listar por usuario y opcionalmente cliente, consultar por ID y actualizar el estado. |
 | `/health` | Consultar el estado básico de la aplicación en desarrollo. |
+
+Los endpoints de perfil y datos de facturación requieren el rol `USUARIO` y
+utilizan la identidad del token, sin enviar un ID en la ruta. Al actualizar el
+perfil, nombre y email son obligatorios; la contraseña solo cambia si se envía
+junto con su confirmación. La consulta de datos de facturación devuelve `404`
+si aún no existen. Su `PUT` crea o sustituye el registro completo: los campos
+omitidos se borran. Consulta los campos, validaciones y respuestas en la
+[guía de la API REST](doc/API_REST_SPA.md).
 
 ## 5. Prueba manual de la API
 
@@ -75,8 +85,12 @@ bash doc/peticiones_rest.sh
 TOKEN_ADMIN=$(bash doc/peticiones_rest.sh login_admin | jq -er '.token') && export TOKEN_ADMIN
 TOKEN_USER=$(bash doc/peticiones_rest.sh login_usuario | jq -er '.token') && export TOKEN_USER
 bash doc/peticiones_rest.sh usuarios_listar
+bash doc/peticiones_rest.sh perfil_obtener
+bash doc/peticiones_rest.sh datos_facturacion_obtener
 bash doc/peticiones_rest.sh clientes_listar
 bash doc/peticiones_rest.sh facturas_listar
 ```
 
+Para modificar estos datos se pueden ejecutar `perfil_actualizar` y
+`datos_facturacion_guardar`; este último sustituye los datos anteriores.
 El script contiene ejemplos de peticiones y permite ajustar la URL y los identificadores mediante variables de entorno. Los identificadores predeterminados corresponden a los datos esperados en una base H2 nueva. Los pagos deben generarse antes de consultar un pago concreto; los ejemplos de escritura modifican los datos. Consulta también los [comandos curl](doc/COMANDOS_CURL.md).

@@ -2,6 +2,7 @@ package es.uvigo.mei.facturaaas.service;
 
 import es.uvigo.mei.facturaaas.dto.UsuarioCreateDTO;
 import es.uvigo.mei.facturaaas.dto.UsuarioDTO;
+import es.uvigo.mei.facturaaas.dto.PerfilUpdateDTO;
 import es.uvigo.mei.facturaaas.model.Usuario;
 import es.uvigo.mei.facturaaas.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,6 +39,32 @@ public class UsuarioService {
         Usuario usuario = usuarioRepository.findByLogin(login)
             .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
         return convertirADTO(usuario);
+    }
+
+    public UsuarioDTO actualizarPerfil(String login, PerfilUpdateDTO dto) {
+        Usuario usuario = usuarioRepository.findByLogin(login)
+            .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        usuarioRepository.findByEmail(dto.getEmail())
+            .filter(otro -> !otro.getId().equals(usuario.getId()))
+            .ifPresent(otro -> { throw new RuntimeException("El email ya existe"); });
+
+        String password = dto.getPassword();
+        String repetirPassword = dto.getRepetirPassword();
+        boolean cambiarPassword = password != null && !password.isEmpty();
+        boolean confirmarPassword = repetirPassword != null && !repetirPassword.isEmpty();
+        if (cambiarPassword || confirmarPassword) {
+            if (!cambiarPassword || !password.equals(repetirPassword)) {
+                throw new RuntimeException("Las contraseñas no coinciden");
+            }
+            if (password.isBlank() || password.length() < 6) {
+                throw new RuntimeException("El password debe tener al menos 6 caracteres");
+            }
+            usuario.setPassword(passwordEncoder.encode(password));
+        }
+
+        usuario.setNombre(dto.getNombre());
+        usuario.setEmail(dto.getEmail());
+        return convertirADTO(usuarioRepository.save(usuario));
     }
     
     public UsuarioDTO crear(UsuarioCreateDTO dto) {

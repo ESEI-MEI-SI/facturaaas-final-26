@@ -20,6 +20,7 @@ Uso: bash doc/peticiones_rest.sh <ejemplo>
 Ejemplos disponibles:
   inicio salud login_admin login_usuario
   usuarios_listar usuarios_obtener usuarios_crear usuarios_actualizar usuarios_eliminar
+  perfil_obtener perfil_actualizar datos_facturacion_obtener datos_facturacion_guardar
   clientes_listar clientes_buscar clientes_obtener clientes_crear clientes_actualizar
   formas_pago_listar formas_pago_activas formas_pago_obtener formas_pago_crear
   formas_pago_actualizar formas_pago_eliminar
@@ -35,8 +36,13 @@ Obtener tokens para los usuarios de demostracion (requiere jq):
   TOKEN_USER=$(bash doc/peticiones_rest.sh login_usuario | jq -er '.token') && export TOKEN_USER
 
 Los ejemplos de usuarios y tipos de IVA (salvo activos) usan TOKEN_ADMIN.
-Los de clientes, formas de pago, facturas, pagos e IVA activo usan TOKEN_USER.
+Los de perfil, datos de facturacion, clientes, formas de pago, facturas, pagos
+e IVA activo usan TOKEN_USER.
 Los recursos del usuario deben pertenecer al usuario autenticado.
+
+perfil_actualizar conserva la contrasena. datos_facturacion_guardar crea o
+sustituye el registro completo: los campos omitidos se borran.
+datos_facturacion_obtener devuelve 404 si aun no existe el registro.
 
 Los IDs predeterminados corresponden a una base H2 nueva: usuario demo 2,
 cliente 1, factura 1, forma de pago 1 e IVA 1. Se pueden ajustar mediante
@@ -87,6 +93,18 @@ usuarios_actualizar() {
         -d '{"login":"user","nombre":"Usuario actualizado","email":"user@example.com","rol":"USUARIO","activo":true}'
 }
 usuarios_eliminar() { curl_admin -X DELETE "$BASE_URL/api/usuarios/$USUARIO_ID"; }
+
+perfil_obtener() { curl_usuario "$BASE_URL/api/perfil"; }
+perfil_actualizar() {
+    curl_usuario -X PUT "$BASE_URL/api/perfil" -H 'Content-Type: application/json' \
+        -d '{"nombre":"Usuario actualizado","email":"user@example.com"}'
+}
+
+datos_facturacion_obtener() { curl_usuario "$BASE_URL/api/datos-facturacion"; }
+datos_facturacion_guardar() {
+    curl_usuario -X PUT "$BASE_URL/api/datos-facturacion" -H 'Content-Type: application/json' \
+        -d "{\"nombreComercial\":\"Comercio Ejemplo\",\"nif\":\"12345678Z\",\"domicilio\":\"Calle 1\",\"localidad\":\"Vigo\",\"codigoPostal\":\"36201\",\"provincia\":\"Pontevedra\",\"telefono\":\"123456789\",\"emailContacto\":\"contacto@example.com\",\"cuentaBancaria\":\"ES123\",\"tipo\":\"AUTONOMO\",\"tipoIVADefectoId\":$TIPO_IVA_ID,\"formaPagoDefectoId\":$FORMA_PAGO_ID}"
+}
 
 clientes_listar() { curl_usuario "$BASE_URL/api/clientes?usuarioId=$USUARIO_ID"; }
 clientes_buscar() {
